@@ -1,0 +1,1972 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>EHS Moctezuma – Inspecciones (Planta / UR / CF / Línea de Vida / Ambiental)</title>
+
+  <!-- Librerías (CDN). Si quieres 100% offline, descarga estos JS y referencia localmente. -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#06130b; --panel:#071b10; --card:#0a2416;
+      --text:#eafff1; --muted:#b6ffd1; --muted2:#7fe8aa;
+      --line:rgba(234,255,241,.14);
+      --accent:#38d46a; --accent2:#1fb954;
+      --warn:#ffd166; --danger:#ff5d5d; --ok:#4ade80;
+      --shadow: 0 14px 40px rgba(0,0,0,.45);
+      --radius: 18px; --radius2: 14px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono","Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Arial, "Noto Sans", "Liberation Sans", sans-serif;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;font-family:var(--sans);background:radial-gradient(1200px 600px at 30% -10%, rgba(56,212,106,.18), transparent 60%), var(--bg);color:var(--text)}
+    a{color:var(--muted2)}
+    .wrap{max-width:1200px;margin:0 auto;padding:18px}
+    header{
+      display:flex;gap:14px;align-items:center;justify-content:space-between;
+      padding:14px 16px;border:1px solid var(--line);border-radius:var(--radius);
+      background:linear-gradient(180deg, rgba(10,36,22,.9), rgba(7,27,16,.85));
+      box-shadow:var(--shadow); position:sticky; top:10px; z-index:20;
+      backdrop-filter: blur(6px);
+    }
+    .brand{display:flex;gap:12px;align-items:center}
+    .logo{
+      width:42px;height:42px;border-radius:12px;
+      display:grid;place-items:center;
+      background:rgba(56,212,106,.15);border:1px solid rgba(56,212,106,.35);
+      color:var(--accent);font-weight:800;letter-spacing:.6px;
+    }
+    .title h1{font-size:16px;margin:0}
+    .title p{margin:2px 0 0;color:var(--muted);font-size:12px}
+    .hdr-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+    .pill{
+      font-size:12px;color:var(--muted);
+      border:1px solid var(--line);border-radius:999px;padding:7px 10px;
+      background:rgba(0,0,0,.18)
+    }
+    .btn{
+      appearance:none;border:none;cursor:pointer;
+      padding:10px 12px;border-radius:14px;
+      background:rgba(56,212,106,.14);
+      color:var(--text);border:1px solid rgba(56,212,106,.35);
+      box-shadow:0 10px 18px rgba(0,0,0,.25);
+      font-weight:650;
+      transition:transform .08s ease, filter .12s ease;
+    }
+    .btn:hover{filter:brightness(1.06)}
+    .btn:active{transform:translateY(1px)}
+    .btn.primary{background:linear-gradient(180deg, rgba(56,212,106,.95), rgba(31,185,84,.92)); color:#05210f; border-color:rgba(56,212,106,.55)}
+    .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--muted)}
+    .btn.danger{background:rgba(255,93,93,.12);border-color:rgba(255,93,93,.35)}
+    .btn.warn{background:rgba(255,209,102,.12);border-color:rgba(255,209,102,.35)}
+    .grid{display:grid;gap:14px}
+    .grid.cols2{grid-template-columns:1.1fr .9fr}
+    .grid.cols3{grid-template-columns:repeat(3, 1fr)}
+    @media(max-width:980px){ .grid.cols2,.grid.cols3{grid-template-columns:1fr} header{position:static} }
+    .card{
+      border:1px solid var(--line);border-radius:var(--radius);
+      background:linear-gradient(180deg, rgba(10,36,22,.75), rgba(7,27,16,.72));
+      box-shadow:var(--shadow);
+      padding:14px;
+    }
+    .card h2{margin:0 0 10px;font-size:14px}
+    .sub{color:var(--muted);font-size:12px;margin:0 0 10px}
+    .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+    .field{display:flex;flex-direction:column;gap:6px;flex:1;min-width:210px}
+    label{font-size:12px;color:var(--muted)}
+    input, select, textarea{
+      width:100%; padding:10px 10px; border-radius:12px;
+      border:1px solid var(--line); background:rgba(0,0,0,.22);
+      color:var(--text); outline:none;
+    }
+    textarea{min-height:90px;resize:vertical}
+    .hint{font-size:12px;color:var(--muted);margin-top:6px}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+    @media(max-width:980px){.kpis{grid-template-columns:repeat(2,1fr)}}
+    .kpi{
+      padding:12px;border-radius:16px;border:1px solid var(--line);
+      background:rgba(0,0,0,.18)
+    }
+    .kpi .n{font-size:18px;font-weight:800}
+    .kpi .l{font-size:12px;color:var(--muted)}
+    .tag{display:inline-flex;gap:6px;align-items:center;padding:4px 8px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--muted)}
+    .dot{width:9px;height:9px;border-radius:999px;background:var(--accent)}
+    table{width:100%;border-collapse:collapse}
+    th,td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;font-size:12px;vertical-align:top}
+    th{color:var(--muted)}
+    .mini{font-size:11px;color:var(--muted)}
+    .thumb{width:72px;height:52px;border-radius:10px;border:1px solid var(--line);object-fit:cover;background:rgba(0,0,0,.2)}
+    .split{display:flex;gap:10px;flex-wrap:wrap}
+    .split .left{flex:1;min-width:260px}
+    .split .right{width:320px;max-width:100%}
+    .hr{height:1px;background:var(--line);margin:12px 0}
+    .hidden{display:none!important}
+    .toast{
+      position:fixed;right:18px;bottom:18px;z-index:999;
+      background:rgba(7,27,16,.92); border:1px solid rgba(56,212,106,.35);
+      color:var(--text); padding:12px 14px;border-radius:14px;
+      box-shadow:var(--shadow); max-width:360px;
+    }
+    .modal-backdrop{
+      position:fixed;inset:0;background:rgba(0,0,0,.65);
+      display:none;align-items:center;justify-content:center;z-index:500;
+      padding:16px;
+    }
+    .modal{
+      width:min(980px, 100%); max-height:86vh; overflow:auto;
+      border-radius:18px; border:1px solid var(--line);
+      background:linear-gradient(180deg, rgba(10,36,22,.96), rgba(7,27,16,.95));
+      box-shadow:var(--shadow); padding:14px;
+    }
+    .modal h3{margin:0 0 10px;font-size:14px}
+    .mono{font-family:var(--mono)}
+    .badge{padding:5px 8px;border-radius:999px;border:1px solid var(--line);font-size:11px;color:var(--muted)}
+    .badge.danger{border-color:rgba(255,93,93,.35);background:rgba(255,93,93,.10);color:#ffd0d0}
+    .badge.ok{border-color:rgba(74,222,128,.35);background:rgba(74,222,128,.10);color:#c7ffda}
+    .badge.warn{border-color:rgba(255,209,102,.35);background:rgba(255,209,102,.10);color:#ffe9bd}
+    .right-tools{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+    .smallbtn{padding:8px 10px;border-radius:12px;font-size:12px}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo" id="logoBox">M</div>
+        <div class="title">
+          <h1>EHS Moctezuma – Inspecciones</h1>
+          <p>Planta • UR • CF • Línea de Vida • Ambiental • Reporte PDF + Excel (Power BI) • Favoritos</p>
+        </div>
+      </div>
+      <div class="hdr-actions">
+        <span class="pill" id="whoami">Sin sesión</span>
+        <button class="btn ghost" id="btnBackup">Exportar JSON</button>
+        <button class="btn ghost" id="btnRestore">Importar JSON</button>
+        <button class="btn danger" id="btnLogout">Salir</button>
+      </div>
+    </header>
+
+    <div class="grid cols2" style="margin-top:14px;">
+      <!-- LOGIN -->
+      <section class="card" id="loginCard">
+        <h2>Inicio de sesión (modo demo)</h2>
+        <p class="sub">Para generar la app: esta pantalla define rol y acceso. En producción, se conecta a autenticación corporativa.</p>
+        <div class="row">
+          <div class="field">
+            <label>Rol</label>
+            <select id="loginRole">
+              <option value="SUPERVISOR_SHE">Supervisor SHE</option>
+              <option value="ADMIN_EHS">Administrador EHS (Jefe Seg. y Control Ambiental)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Nombre</label>
+            <input id="loginName" placeholder="Ej. Christian Ramirez Ruano"/>
+          </div>
+          <div class="field">
+            <label>Correo</label>
+            <input id="loginEmail" placeholder="correo@cmoctezuma.com.mx"/>
+          </div>
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn primary" id="btnLogin">Entrar</button>
+          <button class="btn" id="btnSeed">Cargar catálogo maestro (tabla de plantas)</button>
+        </div>
+        <p class="hint">El botón “Cargar catálogo maestro” precarga la tabla Supervisor–Planta–Región–Estado–Correos con espacios en blanco donde falten correos para que el Administrador los edite.</p>
+      </section>
+
+      <!-- KPIs + acceso rápido -->
+      <section class="card" id="kpiCard">
+        <h2>Resumen rápido</h2>
+        <p class="sub">Indicadores locales (se alimentan de los registros guardados en esta app).</p>
+        <div class="kpis">
+          <div class="kpi"><div class="n" id="kpiIns">0</div><div class="l">Inspecciones</div></div>
+          <div class="kpi"><div class="n" id="kpiFindOpen">0</div><div class="l">Hallazgos abiertos</div></div>
+          <div class="kpi"><div class="n" id="kpiFindClosed">0</div><div class="l">Hallazgos cerrados</div></div>
+          <div class="kpi"><div class="n" id="kpiSusp">0</div><div class="l">Suspensiones activas</div></div>
+        </div>
+        <div class="hr"></div>
+        <div class="row">
+          <span class="tag"><span class="dot"></span> Tema verde • Operación en campo</span>
+          <span class="tag"><span class="dot" style="background:var(--warn)"></span> Export Excel Power BI</span>
+          <span class="tag"><span class="dot" style="background:var(--danger)"></span> Alertas por suspensión</span>
+        </div>
+      </section>
+    </div>
+
+    <!-- APP -->
+    <div class="grid cols2" style="margin-top:14px;">
+      <!-- LEFT: Supervisor / Admin area -->
+      <section class="card" id="mainLeft" class="hidden">
+        <h2 id="leftTitle">Panel</h2>
+        <p class="sub" id="leftSub">—</p>
+
+        <!-- SUPERVISOR: MIS PLANTAS -->
+        <div id="supervisorPanel" class="hidden">
+          <div class="row">
+            <button class="btn primary" id="btnNewInspection">Nueva inspección</button>
+            <button class="btn ghost" id="btnExportExcel">Descargar Excel (Power BI)</button>
+            <button class="btn ghost" id="btnMonthly">Reporte mensual (vista)</button>
+          </div>
+          <div class="hr"></div>
+          <h2 style="margin-top:0;">Mis plantas</h2>
+          <p class="sub">Solo aparecen plantas asignadas al Supervisor en el catálogo maestro.</p>
+          <div style="overflow:auto">
+            <table id="tblMyPlants">
+              <thead>
+                <tr>
+                  <th>Planta</th><th>Estado</th><th>Región</th><th>Correo planta</th><th>Supervisor</th><th>Correo Supervisor</th><th>Estatus</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+          <div class="hr"></div>
+          <h2>Histórico de inspecciones</h2>
+          <p class="sub">Abre un registro para previsualizar, generar PDF, compartir, exportar, y cerrar hallazgos.</p>
+          <div style="overflow:auto">
+            <table id="tblInspections">
+              <thead>
+                <tr>
+                  <th>Fecha</th><th>Planta</th><th>Módulo</th><th>Hallazgos</th><th>Suspensiones</th><th>Estatus</th><th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ADMIN: ADMINISTRACIÓN -->
+        <div id="adminPanel" class="hidden">
+          <div class="row">
+            <button class="btn primary" id="btnAdminAddPlant">Agregar planta</button>
+            <button class="btn" id="btnAdminAddUser">Agregar supervisor</button>
+            <button class="btn ghost" id="btnAdminLogo">Cargar logo (opcional)</button>
+            <input type="file" id="logoFile" accept="image/*" class="hidden"/>
+          </div>
+          <div class="hr"></div>
+
+          <h2>Catálogo maestro: Plantas ↔ Supervisor</h2>
+          <p class="sub">El Administrador puede editar correos faltantes. Donde falte correo, queda un espacio editable.</p>
+          <div class="row">
+            <div class="field" style="min-width:260px;">
+              <label>Filtro rápido (planta/supervisor/estado/región)</label>
+              <input id="adminPlantFilter" placeholder="Ej. Veracruz / Christian / BAJÍO / CDMX"/>
+            </div>
+            <div class="right-tools">
+              <button class="btn ghost smallbtn" id="btnAdminExportCatalog">Exportar catálogo (CSV)</button>
+              <button class="btn ghost smallbtn" id="btnAdminImportCatalog">Importar catálogo (CSV)</button>
+              <input type="file" id="catalogFile" accept=".csv,text/csv" class="hidden"/>
+            </div>
+          </div>
+          <div style="overflow:auto;margin-top:8px;">
+            <table id="tblCatalog">
+              <thead>
+                <tr>
+                  <th>Planta</th><th>Estado</th><th>Región</th><th>Correo planta</th>
+                  <th>Supervisor SHE</th><th>Correo Supervisor</th><th>Activa</th><th>Guardar</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="hr"></div>
+          <h2>Usuarios (Supervisores y Admin)</h2>
+          <p class="sub">Edición rápida de correo, rol y activación (foto opcional en producción).</p>
+          <div style="overflow:auto">
+            <table id="tblUsers">
+              <thead>
+                <tr><th>Nombre</th><th>Correo</th><th>Rol</th><th>Activo</th><th>Guardar</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="hr"></div>
+          <h2>Criterios y destinatarios</h2>
+          <p class="sub">Favoritos fijos para alertas + CC guardados por usuario.</p>
+          <div class="row">
+            <div class="field" style="min-width:300px;">
+              <label>Favoritos fijos (no se borran)</label>
+              <textarea readonly id="fixedFavorites" class="mono"></textarea>
+            </div>
+            <div class="field">
+              <label>Agregar favorito CC (para Admin actual)</label>
+              <div class="row" style="gap:8px;">
+                <input id="favEmail" placeholder="nuevo.correo@cmoctezuma.com.mx"/>
+                <button class="btn" id="btnAddFav">Guardar</button>
+              </div>
+              <div class="hint">Estos favoritos aparecen al enviar alertas por suspensión/hallazgo crítico.</div>
+              <div id="favList" class="mini"></div>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- RIGHT: Workspace (Nueva Inspección / Detalle / Vista previa) -->
+      <section class="card" id="mainRight">
+        <h2>Área de trabajo</h2>
+        <p class="sub" id="workSub">Inicia sesión para comenzar.</p>
+
+        <!-- Nueva inspección -->
+        <div id="newInspectionBox" class="hidden">
+          <h2>Nueva inspección</h2>
+          <p class="sub">Selecciona planta, fecha de auditoría y módulo. Luego registra hallazgos con fotos y seguimiento.</p>
+          <div class="row">
+            <div class="field">
+              <label>Planta</label>
+              <select id="insPlant"></select>
+            </div>
+            <div class="field">
+              <label>Fecha de auditoría</label>
+              <input type="date" id="insDate"/>
+            </div>
+            <div class="field">
+              <label>Módulo</label>
+              <select id="insModule">
+                <option value="PLANTA_SI06">Inspección de Planta (SI-06-R2 V1)</option>
+                <option value="UR">Unidad Revolvedora (UR)</option>
+                <option value="CF">Cargador Frontal (CF)</option>
+                <option value="LINEA_VIDA">Línea de Vida / Plataformas (Tolvas y Góndolas)</option>
+                <option value="AMBIENTAL">Ambiental (NADF-021-AMBT)</option>
+                <option value="NOM_STPS">Seguridad e Higiene (NOM STPS)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="row" style="margin-top:8px;">
+            <button class="btn primary" id="btnCreateInspection">Crear inspección</button>
+            <button class="btn ghost" id="btnCancelNew">Cancelar</button>
+          </div>
+
+          <div class="hr"></div>
+          <div class="hint">
+            Nota: Los checklists completos (SI-06, UR, CF, Línea de vida) normalmente se capturan como formulario por ítems.
+            En este prototipo, la inspección se gestiona por “Hallazgos” + “Suspensión” para que puedas operar rápido y generar reportes, PDF y Excel.
+          </div>
+        </div>
+
+        <!-- Detalle de inspección -->
+        <div id="inspectionDetail" class="hidden">
+          <div class="split">
+            <div class="left">
+              <div class="row" style="justify-content:space-between;align-items:flex-start;">
+                <div>
+                  <h2 id="detTitle" style="margin:0;">Inspección</h2>
+                  <div class="mini" id="detMeta">—</div>
+                </div>
+                <div class="right-tools">
+                  <button class="btn ghost smallbtn" id="btnPreview">Vista previa</button>
+                  <button class="btn ghost smallbtn" id="btnPDF">PDF</button>
+                  <button class="btn ghost smallbtn" id="btnShare">WhatsApp / Compartir</button>
+                  <button class="btn ghost smallbtn" id="btnEmail">Outlook / Correo</button>
+                </div>
+              </div>
+
+              <div class="hr"></div>
+
+              <h2>Registrar hallazgo</h2>
+              <div class="row">
+                <div class="field">
+                  <label>Norma aplicable (NOM / NADF / SI-06)</label>
+                  <input id="fNorm" placeholder="Ej. NOM-017-STPS, NADF-021-AMBT, SI-06-R2"/>
+                </div>
+                <div class="field">
+                  <label>Área/Zona</label>
+                  <input id="fArea" placeholder="Ej. Subestación, Banda radial, Tolvas, Patio..."/>
+                </div>
+                <div class="field">
+                  <label>Severidad</label>
+                  <select id="fSeverity">
+                    <option>BAJA</option><option>MEDIA</option><option>ALTA</option><option>CRÍTICA</option>
+                  </select>
+                </div>
+              </div>
+              <div class="row">
+                <div class="field" style="min-width:300px;">
+                  <label>Responsable (área)</label>
+                  <select id="fRespArea">
+                    <option>Mantenimiento de Plantas</option>
+                    <option>Mantenimiento Automotriz</option>
+                    <option>Control de Calidad</option>
+                    <option>RRHH</option>
+                    <option>Seguridad y Medio Ambiente</option>
+                    <option>Abastecimientos</option>
+                    <option>Producción</option>
+                    <option>Supervisor de Mantenimiento</option>
+                    <option>Coordinador de Producción</option>
+                    <option>Jefe de Planta</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Correo del responsable (editable)</label>
+                  <input id="fRespEmail" placeholder="responsable@cmoctezuma.com.mx"/>
+                </div>
+                <div class="field">
+                  <label>Fecha compromiso</label>
+                  <input type="date" id="fDue"/>
+                </div>
+              </div>
+              <div class="row">
+                <div class="field" style="min-width:360px;">
+                  <label>Descripción del hallazgo</label>
+                  <textarea id="fDesc" placeholder="Describe la condición insegura / incumplimiento..."></textarea>
+                </div>
+                <div class="field">
+                  <label>Evidencia (foto hallazgo) – cámara o galería</label>
+                  <input type="file" id="fPhoto" accept="image/*" capture="environment"/>
+                  <div class="hint">La imagen se guarda en la app y aparece en PDF/Excel.</div>
+                </div>
+              </div>
+              <div class="row">
+                <button class="btn primary" id="btnAddFinding">Agregar hallazgo</button>
+                <button class="btn warn" id="btnSuspend">Suspender equipo/área</button>
+              </div>
+
+              <div class="hr"></div>
+              <h2>Hallazgos de esta inspección</h2>
+              <div style="overflow:auto">
+                <table id="tblFindings">
+                  <thead>
+                    <tr>
+                      <th>Foto</th><th>Norma</th><th>Área</th><th>Severidad</th>
+                      <th>Responsable</th><th>Compromiso</th><th>Estatus</th><th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+
+              <div class="hr"></div>
+              <h2>Firmas (simulación)</h2>
+              <p class="sub">Para prototipo: captura nombre. En producción: firma manuscrita en canvas y resguardo legal.</p>
+              <div class="row">
+                <div class="field">
+                  <label>Supervisor SHE – Nombre</label>
+                  <input id="sigSup" placeholder="Nombre Supervisor"/>
+                </div>
+                <div class="field">
+                  <label>Jefe de Planta – Nombre</label>
+                  <input id="sigBoss" placeholder="Nombre Jefe de Planta"/>
+                </div>
+                <div class="field">
+                  <label>Operador (solo UR/CF) – Nombre</label>
+                  <input id="sigOp" placeholder="Nombre Operador (opcional)"/>
+                </div>
+              </div>
+              <div class="row">
+                <button class="btn" id="btnSaveSigs">Guardar firmas</button>
+                <span class="mini" id="sigStatus"></span>
+              </div>
+            </div>
+
+            <div class="right">
+              <h2>Alertas por suspensión</h2>
+              <p class="sub">Cuando suspendas, se prepara correo con motivo + evidencia. Favoritos fijos y CC guardables.</p>
+              <div class="field">
+                <label>Destinatario principal (favoritos fijos)</label>
+                <select id="alertTo"></select>
+              </div>
+              <div class="field">
+                <label>CC (favoritos + editable)</label>
+                <input id="alertCc" placeholder="cc1@...; cc2@..."/>
+                <button class="btn ghost smallbtn" id="btnSaveCcFav" style="margin-top:8px;">Guardar CC como favorito</button>
+                <div class="mini" id="ccFavs"></div>
+              </div>
+              <div class="field">
+                <label>Motivo de suspensión</label>
+                <textarea id="suspReason" placeholder="Describe el motivo (criterio crítico, mal estado, riesgo alto...)"></textarea>
+              </div>
+              <div class="field">
+                <label>Evidencia de suspensión (foto)</label>
+                <input type="file" id="suspPhoto" accept="image/*" capture="environment"/>
+              </div>
+              <div class="row">
+                <button class="btn danger" id="btnSendAlert">Preparar correo de alerta</button>
+              </div>
+              <div class="hint">
+                Nota: En HTML puro no se puede “enviar” correo directamente sin backend.
+                La app prepara un correo (mailto) con asunto/cuerpo y puedes adjuntar el PDF manualmente o compartirlo por WhatsApp.
+              </div>
+
+              <div class="hr"></div>
+              <h2>Suspensiones de esta inspección</h2>
+              <div style="overflow:auto">
+                <table id="tblSusp">
+                  <thead><tr><th>Tipo</th><th>Motivo</th><th>Estatus</th><th>Acción</th></tr></thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+              <div class="hr"></div>
+              <button class="btn ghost" id="btnCloseInspection">Marcar inspección como cerrada</button>
+              <div class="mini" id="closeStatus"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Placeholder -->
+        <div id="emptyWork" class="hint">Selecciona “Nueva inspección” o abre una inspección desde el histórico.</div>
+      </section>
+    </div>
+
+    <!-- MODAL: Preview -->
+    <div class="modal-backdrop" id="modalBackdrop">
+      <div class="modal">
+        <div class="row" style="justify-content:space-between;align-items:center;">
+          <h3>Vista previa del reporte</h3>
+          <button class="btn ghost smallbtn" id="btnCloseModal">Cerrar</button>
+        </div>
+        <div id="previewBody"></div>
+      </div>
+    </div>
+
+    <input type="file" id="jsonFile" accept="application/json" class="hidden"/>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    /**********************
+     * Utilidades
+     **********************/
+    const $ = (id)=>document.getElementById(id);
+    const nowISO = ()=> new Date().toISOString();
+    const uid = ()=> (crypto?.randomUUID?.() || ("id-"+Math.random().toString(16).slice(2)+Date.now().toString(16)));
+
+    function toast(msg){
+      const t=$("toast");
+      t.textContent=msg;
+      t.classList.remove("hidden");
+      clearTimeout(toast._tm);
+      toast._tm=setTimeout(()=>t.classList.add("hidden"), 3200);
+    }
+    function escapeHtml(s){
+      return (s||"").replace(/[&<>"']/g, c=>({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;" }[c]));
+    }
+    function fmtDate(d){
+      if(!d) return "";
+      try{ return new Date(d).toLocaleDateString("es-MX"); }catch{ return d; }
+    }
+    function fileToDataURL(file){
+      return new Promise((res,rej)=>{
+        const r=new FileReader();
+        r.onload=()=>res(String(r.result));
+        r.onerror=rej;
+        r.readAsDataURL(file);
+      });
+    }
+    function download(filename, content, mime="application/octet-stream"){
+      const blob=new Blob([content],{type:mime});
+      const url=URL.createObjectURL(blob);
+      const a=document.createElement("a");
+      a.href=url; a.download=filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    /**********************
+     * IndexedDB simple
+     **********************/
+    const DB_NAME="ehs_moctezuma_v1";
+    const DB_VER=1;
+    let db=null;
+
+    function idbOpen(){
+      return new Promise((resolve,reject)=>{
+        const req=indexedDB.open(DB_NAME, DB_VER);
+        req.onupgradeneeded=(e)=>{
+          const d=req.result;
+          const stores=[
+            ["meta",{keyPath:"key"}],
+            ["users",{keyPath:"id"}],
+            ["plants",{keyPath:"id"}],
+            ["assignments",{keyPath:"id"}],
+            ["inspections",{keyPath:"id"}],
+            ["findings",{keyPath:"id"}],
+            ["suspensions",{keyPath:"id"}],
+            ["favorites",{keyPath:"id"}], // {id, userEmail, email}
+          ];
+          for(const [name, opt] of stores){
+            if(!d.objectStoreNames.contains(name)) d.createObjectStore(name,opt);
+          }
+        };
+        req.onsuccess=()=>{ db=req.result; resolve(db); };
+        req.onerror=()=>reject(req.error);
+      });
+    }
+    function tx(store, mode="readonly"){ return db.transaction(store,mode).objectStore(store); }
+    function idbPut(store, val){
+      return new Promise((res,rej)=>{
+        const r=tx(store,"readwrite").put(val);
+        r.onsuccess=()=>res(true); r.onerror=()=>rej(r.error);
+      });
+    }
+    function idbDel(store, key){
+      return new Promise((res,rej)=>{
+        const r=tx(store,"readwrite").delete(key);
+        r.onsuccess=()=>res(true); r.onerror=()=>rej(r.error);
+      });
+    }
+    function idbGet(store, key){
+      return new Promise((res,rej)=>{
+        const r=tx(store).get(key);
+        r.onsuccess=()=>res(r.result||null); r.onerror=()=>rej(r.error);
+      });
+    }
+    function idbAll(store){
+      return new Promise((res,rej)=>{
+        const r=tx(store).getAll();
+        r.onsuccess=()=>res(r.result||[]); r.onerror=()=>rej(r.error);
+      });
+    }
+
+    /**********************
+     * Datos base (catálogo maestro con espacios en blanco)
+     **********************/
+    const FIXED_FAVORITES = [
+      "Gonzalez.JoseCarlos@cmoctezuma.com.mx",
+      "hernandez.omar@cmoctezuma.com.mx",
+      "Carrillo.Omar@cmoctezuma.com.mx"
+    ];
+
+    const SEED_PLANTS = [
+      // CENTRO-SUR
+      ["Eulalia","CDMX","CENTRO-SUR","EulaliaGuzman.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["Central","CDMX","CENTRO-SUR","Central.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["Xochimilco","CDMX","CENTRO-SUR","Xochimilco.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Iztapalapa","CDMX","CENTRO-SUR","Iztapalapa.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Vallejo","CDMX","CENTRO-SUR","Vallejo.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["Atizapan","EDO MEX","CENTRO-SUR","Atizapan.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Huixquilucan","EDO MEX","CENTRO-SUR","Huixquilucan.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Tultepec","EDO MEX","CENTRO-SUR","Tultepec.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["Teoloyucan II","EDO MEX","CENTRO-SUR","Tultepec.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Xalostoc","EDO MEX","CENTRO-SUR","Xalostoc.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["Lerma","EDO MEX","CENTRO-SUR","Lerma.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Toluca","EDO MEX","CENTRO-SUR","Toluca.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Los Reyes","EDO MEX","CENTRO-SUR","LosReyes.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["Tepetzingo","MORELOS","CENTRO-SUR","Tepetzingo.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Cuautla","MORELOS","CENTRO-SUR","Cuautla.Produccion@cmoctezuma.com.mx","María Guadalupe Garduño Mendino","Garduno.Maria@cmoctezuma.com.mx"],
+      ["Puebla","PUEBLA","CENTRO-SUR","Puebla.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["Veracruz","VERACRUZ","CENTRO-SUR","Veracruz.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["API Veracruz","VERACRUZ","CENTRO-SUR","ApiVeracruz.Produccion@cmoctezuma.com.mx","Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+      ["APZ-Agregados","VERACRUZ","CENTRO-SUR","", "Christian Ramirez Ruano","Ramirez.Christian@cmoctezuma.com.mx"],
+
+      // BAJÍO–PACÍFICO
+      ["Queretaro","QUERETARO","BAJÍO-PACÍFICO","Queretaro.Produccion@cmoctezuma.com.mx","Luis Ricardo Gonzalez Perez",""],
+      ["Balvanera","QUERETARO","BAJÍO-PACÍFICO","Balvanera.Produccion@cmoctezuma.com.mx","Luis Ricardo Gonzalez Perez",""],
+      ["Qro Aeropuerto","QUERETARO","BAJÍO-PACÍFICO","", "Luis Ricardo Gonzalez Perez",""],
+      ["León I","GUANAJUATO","BAJÍO-PACÍFICO","Leon.Produccion@cmoctezuma.com.mx","Luis Ricardo Gonzalez Perez",""],
+      ["León II","GUANAJUATO","BAJÍO-PACÍFICO","Leon2.Produccion@cmoctezuma.com.mx","Luis Ricardo Gonzalez Perez",""],
+      ["Zapopan I","JALISCO","BAJÍO-PACÍFICO","Zapopan.Produccion@cmoctezuma.com.mx","Luis Ricardo Gonzalez Perez",""],
+      ["Zapopan II","JALISCO","BAJÍO-PACÍFICO","Zapopan2.Produccion@cmoctezuma.com.mx","Luis Ricardo Gonzalez Perez",""],
+      ["Tlaquepaque","JALISCO","BAJÍO-PACÍFICO","Tlaquepaque.Produccion@cmoctezuma.com.mx","Luis Ricardo Gonzalez Perez",""]
+    ];
+
+    /**********************
+     * Estado de sesión
+     **********************/
+    let session=null; // {role, name, email}
+    let currentInspectionId=null;
+
+    /**********************
+     * Inicialización
+     **********************/
+    (async function init(){
+      await idbOpen();
+      await ensureMeta();
+      wireUI();
+      await refreshAll();
+    })();
+
+    async function ensureMeta(){
+      const meta=await idbGet("meta","fixedFavorites");
+      if(!meta){
+        await idbPut("meta",{key:"fixedFavorites", value: FIXED_FAVORITES});
+      }
+      const logo=await idbGet("meta","logoDataUrl");
+      if(logo?.value){
+        $("logoBox").innerHTML = `<img src="${logo.value}" alt="logo" style="width:100%;height:100%;border-radius:12px;object-fit:cover"/>`;
+      }
+      $("fixedFavorites").value = FIXED_FAVORITES.join("\n");
+    }
+
+    function wireUI(){
+      $("btnLogin").onclick=onLogin;
+      $("btnLogout").onclick=onLogout;
+      $("btnSeed").onclick=seedCatalog;
+      $("btnNewInspection").onclick=()=>showNewInspection(true);
+      $("btnCancelNew").onclick=()=>showNewInspection(false);
+      $("btnCreateInspection").onclick=createInspection;
+      $("btnAddFinding").onclick=addFinding;
+      $("btnPreview").onclick=showPreview;
+      $("btnCloseModal").onclick=()=> $("modalBackdrop").style.display="none";
+      $("btnPDF").onclick=genPDF;
+      $("btnShare").onclick=sharePDF;
+      $("btnEmail").onclick=prepareEmail;
+      $("btnSaveSigs").onclick=saveSigs;
+      $("btnSuspend").onclick=suspendNow;
+      $("btnSendAlert").onclick=prepareAlertEmail;
+      $("btnCloseInspection").onclick=closeInspection;
+
+      $("btnExportExcel").onclick=exportExcel;
+      $("btnMonthly").onclick=showMonthlySummary;
+
+      $("btnBackup").onclick=exportJSON;
+      $("btnRestore").onclick=()=>$("jsonFile").click();
+      $("jsonFile").onchange=importJSON;
+
+      // Admin
+      $("btnAdminAddPlant").onclick=adminAddPlant;
+      $("btnAdminAddUser").onclick=adminAddUser;
+      $("adminPlantFilter").oninput=renderCatalog;
+
+      $("btnAdminExportCatalog").onclick=adminExportCatalogCSV;
+      $("btnAdminImportCatalog").onclick=()=>$("catalogFile").click();
+      $("catalogFile").onchange=adminImportCatalogCSV;
+
+      $("btnAdminLogo").onclick=()=>$("logoFile").click();
+      $("logoFile").onchange=adminUploadLogo;
+
+      $("btnAddFav").onclick=addFav;
+      $("btnSaveCcFav").onclick=saveCcFav;
+    }
+
+    /**********************
+     * Login
+     **********************/
+    async function onLogin(){
+      const role=$("loginRole").value;
+      const name=$("loginName").value.trim();
+      const email=$("loginEmail").value.trim();
+      if(!name || !email){ toast("Completa nombre y correo."); return; }
+
+      session={role,name,email};
+      $("whoami").textContent=`${role==="ADMIN_EHS"?"ADMIN":"SUP"} • ${name}`;
+      $("loginCard").classList.add("hidden");
+      $("mainLeft").classList.remove("hidden");
+      $("newInspectionBox").classList.add("hidden");
+      $("inspectionDetail").classList.add("hidden");
+      $("emptyWork").classList.remove("hidden");
+
+      // Upsert user
+      const users=await idbAll("users");
+      const u=users.find(x=>x.email.toLowerCase()===email.toLowerCase());
+      if(!u){
+        await idbPut("users",{id:uid(), full_name:name, email, role, is_active:true, created_at:nowISO(), updated_at:nowISO()});
+      }else{
+        u.full_name=name; u.role=role; u.updated_at=nowISO();
+        await idbPut("users",u);
+      }
+
+      await refreshAll();
+      toast("Sesión iniciada.");
+    }
+
+    async function onLogout(){
+      session=null;
+      currentInspectionId=null;
+      $("whoami").textContent="Sin sesión";
+      $("loginCard").classList.remove("hidden");
+      $("mainLeft").classList.add("hidden");
+      $("newInspectionBox").classList.add("hidden");
+      $("inspectionDetail").classList.add("hidden");
+      $("emptyWork").classList.remove("hidden");
+      $("workSub").textContent="Inicia sesión para comenzar.";
+      toast("Sesión cerrada.");
+      await refreshAll();
+    }
+
+    /**********************
+     * Seed
+     **********************/
+    async function seedCatalog(){
+      const existing=await idbAll("plants");
+      if(existing.length>0){
+        toast("El catálogo ya existe. Edita desde Administración (Admin).");
+        return;
+      }
+      // Create plants + assignments + users (supervisores) minimal
+      const supervisorsMap=new Map(); // name -> {email}
+      for(const row of SEED_PLANTS){
+        const [plantName,state,region,plantEmail,supName,supEmail]=row;
+        if(!supervisorsMap.has(supName)) supervisorsMap.set(supName,{name:supName,email:supEmail||""});
+      }
+      // Upsert supervisors (as users)
+      for(const [name,v] of supervisorsMap){
+        await idbPut("users",{id:uid(), full_name:name, email:v.email||"", role:"SUPERVISOR_SHE", is_active:true, created_at:nowISO(), updated_at:nowISO()});
+      }
+      // Plants + assignments
+      for(const row of SEED_PLANTS){
+        const [plantName,state,region,plantEmail,supName,supEmail]=row;
+        const plantId=uid();
+        await idbPut("plants",{
+          id:plantId, name:plantName, state, region, plant_email:plantEmail||"",
+          supervisor_name:supName, supervisor_email:supEmail||"",
+          is_active:true, created_at:nowISO(), updated_at:nowISO()
+        });
+        await idbPut("assignments",{
+          id:uid(),
+          plant_id:plantId,
+          supervisor_name:supName,
+          supervisor_email:supEmail||"",
+          is_active:true,
+          created_at:nowISO(), updated_at:nowISO()
+        });
+      }
+      toast("Catálogo maestro cargado.");
+      await refreshAll();
+    }
+
+    /**********************
+     * Refresh & render
+     **********************/
+    async function refreshAll(){
+      await renderKPIs();
+      await renderPanels();
+      await renderCatalog();
+      await renderUsers();
+      await renderFavoritesUI();
+    }
+
+    async function renderKPIs(){
+      const inspections=await idbAll("inspections");
+      const findings=await idbAll("findings");
+      const susp=await idbAll("suspensions");
+      $("kpiIns").textContent=inspections.length;
+      $("kpiFindOpen").textContent=findings.filter(f=>f.status!=="CERRADO").length;
+      $("kpiFindClosed").textContent=findings.filter(f=>f.status==="CERRADO").length;
+      $("kpiSusp").textContent=susp.filter(s=>s.status==="SUSPENDIDO").length;
+    }
+
+    async function renderPanels(){
+      if(!session){
+        $("supervisorPanel").classList.add("hidden");
+        $("adminPanel").classList.add("hidden");
+        $("leftTitle").textContent="Panel";
+        $("leftSub").textContent="—";
+        return;
+      }
+      if(session.role==="ADMIN_EHS"){
+        $("leftTitle").textContent="Administración (EHS)";
+        $("leftSub").textContent="Gestiona plantas, supervisores, correos, favoritos y catálogo maestro.";
+        $("adminPanel").classList.remove("hidden");
+        $("supervisorPanel").classList.add("hidden");
+        $("workSub").textContent="Administra el catálogo maestro y revisa reportes exportados.";
+      }else{
+        $("leftTitle").textContent="Supervisor SHE";
+        $("leftSub").textContent="Mis plantas, inspecciones, hallazgos, suspensiones, PDF, WhatsApp y Excel Power BI.";
+        $("adminPanel").classList.add("hidden");
+        $("supervisorPanel").classList.remove("hidden");
+        $("workSub").textContent="Crea inspecciones y genera reportes.";
+        await renderMyPlants();
+        await renderInspections();
+      }
+    }
+
+    async function renderMyPlants(){
+      const plants=await idbAll("plants");
+      const my = plants.filter(p=>{
+        if(!p.is_active) return false;
+        // match by supervisor name OR supervisor email if present
+        const matchName = (p.supervisor_name||"").toLowerCase() === session.name.toLowerCase();
+        const matchEmail = (p.supervisor_email||"").toLowerCase() === session.email.toLowerCase() && session.email;
+        return matchName || matchEmail;
+      });
+      const tb=$("tblMyPlants").querySelector("tbody");
+      tb.innerHTML = my.map(p=>`
+        <tr>
+          <td>${escapeHtml(p.name)}</td>
+          <td>${escapeHtml(p.state||"")}</td>
+          <td>${escapeHtml(p.region||"")}</td>
+          <td>${escapeHtml(p.plant_email||"")}</td>
+          <td>${escapeHtml(p.supervisor_name||"")}</td>
+          <td>${escapeHtml(p.supervisor_email||"")}</td>
+          <td>${p.is_active?`<span class="badge ok">Activa</span>`:`<span class="badge danger">Inactiva</span>`}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" class="mini">No tienes plantas asignadas. Pide al Admin que asigne plantas en el catálogo maestro.</td></tr>`;
+
+      // fill select for new inspection
+      const sel=$("insPlant");
+      sel.innerHTML = my.map(p=>`<option value="${p.id}">${escapeHtml(p.name)} — ${escapeHtml(p.region||"")}</option>`).join("");
+    }
+
+    async function renderInspections(){
+      const inspections=await idbAll("inspections");
+      const plants=await idbAll("plants");
+      const myPlantIds = new Set(plants.filter(p=>{
+        const matchName = (p.supervisor_name||"").toLowerCase() === session.name.toLowerCase();
+        const matchEmail = (p.supervisor_email||"").toLowerCase() === session.email.toLowerCase() && session.email;
+        return (matchName||matchEmail) && p.is_active;
+      }).map(p=>p.id));
+
+      const myIns = inspections
+        .filter(i=>myPlantIds.has(i.plant_id))
+        .sort((a,b)=> (b.audit_date||"").localeCompare(a.audit_date||""));
+
+      const findings=await idbAll("findings");
+      const susp=await idbAll("suspensions");
+
+      const tb=$("tblInspections").querySelector("tbody");
+      tb.innerHTML = myIns.map(i=>{
+        const p=plants.find(x=>x.id===i.plant_id);
+        const fCount = findings.filter(f=>f.inspection_id===i.id).length;
+        const sCount = susp.filter(s=>s.inspection_id===i.id && s.status==="SUSPENDIDO").length;
+        return `
+          <tr>
+            <td>${fmtDate(i.audit_date)}</td>
+            <td>${escapeHtml(p?.name||"")}</td>
+            <td>${escapeHtml(i.module)}</td>
+            <td>${fCount}</td>
+            <td>${sCount}</td>
+            <td>${i.status==="CERRADA"?`<span class="badge ok">Cerrada</span>`:`<span class="badge warn">Abierta</span>`}</td>
+            <td>
+              <button class="btn ghost smallbtn" onclick="openInspection('${i.id}')">Abrir</button>
+              <button class="btn danger smallbtn" onclick="deleteInspection('${i.id}')">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="7" class="mini">Aún no hay inspecciones.</td></tr>`;
+    }
+
+    // Make functions global for onclick
+    window.openInspection = async (id)=>{
+      currentInspectionId=id;
+      $("emptyWork").classList.add("hidden");
+      $("newInspectionBox").classList.add("hidden");
+      $("inspectionDetail").classList.remove("hidden");
+      await loadInspectionDetail();
+    };
+
+    window.deleteInspection = async (id)=>{
+      if(!confirm("¿Eliminar inspección? Esto elimina también hallazgos y suspensiones asociadas.")) return;
+      const findings=await idbAll("findings");
+      const susp=await idbAll("suspensions");
+      for(const f of findings.filter(x=>x.inspection_id===id)) await idbDel("findings", f.id);
+      for(const s of susp.filter(x=>x.inspection_id===id)) await idbDel("suspensions", s.id);
+      await idbDel("inspections", id);
+      toast("Inspección eliminada.");
+      currentInspectionId=null;
+      $("inspectionDetail").classList.add("hidden");
+      $("emptyWork").classList.remove("hidden");
+      await refreshAll();
+    };
+
+    /**********************
+     * Admin catalog render/edit
+     **********************/
+    async function renderCatalog(){
+      if(!db) return;
+      const plants=await idbAll("plants");
+      const q=($("adminPlantFilter").value||"").trim().toLowerCase();
+      const list = q
+        ? plants.filter(p=>`${p.name} ${p.state} ${p.region} ${p.plant_email} ${p.supervisor_name} ${p.supervisor_email}`.toLowerCase().includes(q))
+        : plants;
+
+      const tb=$("tblCatalog").querySelector("tbody");
+      tb.innerHTML = list.sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`
+        <tr>
+          <td><input value="${escapeHtml(p.name)}" data-k="name" data-id="${p.id}"/></td>
+          <td><input value="${escapeHtml(p.state||"")}" data-k="state" data-id="${p.id}"/></td>
+          <td><input value="${escapeHtml(p.region||"")}" data-k="region" data-id="${p.id}"/></td>
+          <td><input value="${escapeHtml(p.plant_email||"")}" placeholder="(vacío) escribe correo planta" data-k="plant_email" data-id="${p.id}"/></td>
+          <td><input value="${escapeHtml(p.supervisor_name||"")}" data-k="supervisor_name" data-id="${p.id}"/></td>
+          <td><input value="${escapeHtml(p.supervisor_email||"")}" placeholder="(vacío) escribe correo supervisor" data-k="supervisor_email" data-id="${p.id}"/></td>
+          <td style="text-align:center">
+            <input type="checkbox" ${p.is_active?"checked":""} data-k="is_active" data-id="${p.id}"/>
+          </td>
+          <td><button class="btn smallbtn" onclick="savePlantRow('${p.id}')">Guardar</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="8" class="mini">No hay plantas en el catálogo. Usa “Agregar planta”.</td></tr>`;
+
+      // Only show if admin
+      $("tblCatalog").closest(".card")?.classList?.toggle?.("hidden", !(session && session.role==="ADMIN_EHS"));
+    }
+
+    window.savePlantRow = async (id)=>{
+      const plants=await idbAll("plants");
+      const p=plants.find(x=>x.id===id);
+      if(!p) return;
+      const inputs=[...$("tblCatalog").querySelectorAll(`[data-id="${id}"]`)];
+      for(const el of inputs){
+        const k=el.getAttribute("data-k");
+        if(k==="is_active") p.is_active=!!el.checked;
+        else p[k]=el.value.trim();
+      }
+      p.updated_at=nowISO();
+      await idbPut("plants",p);
+      toast("Planta actualizada.");
+      await refreshAll();
+    };
+
+    async function renderUsers(){
+      if(!session || session.role!=="ADMIN_EHS") return;
+      const users=await idbAll("users");
+      const tb=$("tblUsers").querySelector("tbody");
+      tb.innerHTML = users.sort((a,b)=>a.full_name.localeCompare(b.full_name)).map(u=>`
+        <tr>
+          <td><input value="${escapeHtml(u.full_name)}" data-uid="${u.id}" data-k="full_name"/></td>
+          <td><input value="${escapeHtml(u.email)}" placeholder="(vacío) escribe correo" data-uid="${u.id}" data-k="email"/></td>
+          <td>
+            <select data-uid="${u.id}" data-k="role">
+              <option value="SUPERVISOR_SHE" ${u.role==="SUPERVISOR_SHE"?"selected":""}>SUPERVISOR_SHE</option>
+              <option value="ADMIN_EHS" ${u.role==="ADMIN_EHS"?"selected":""}>ADMIN_EHS</option>
+            </select>
+          </td>
+          <td style="text-align:center"><input type="checkbox" ${u.is_active?"checked":""} data-uid="${u.id}" data-k="is_active"/></td>
+          <td><button class="btn smallbtn" onclick="saveUserRow('${u.id}')">Guardar</button></td>
+        </tr>
+      `).join("") || `<tr><td colspan="5" class="mini">Sin usuarios.</td></tr>`;
+    }
+
+    window.saveUserRow = async (id)=>{
+      const users=await idbAll("users");
+      const u=users.find(x=>x.id===id);
+      if(!u) return;
+      const els=[...$("tblUsers").querySelectorAll(`[data-uid="${id}"]`)];
+      for(const el of els){
+        const k=el.getAttribute("data-k");
+        if(k==="is_active") u.is_active=!!el.checked;
+        else u[k]=(el.value||"").trim();
+      }
+      u.updated_at=nowISO();
+      await idbPut("users",u);
+      toast("Usuario actualizado.");
+      await refreshAll();
+    };
+
+    async function adminAddPlant(){
+      if(!session || session.role!=="ADMIN_EHS") return;
+      const p={
+        id:uid(), name:"Nueva Planta", state:"", region:"", plant_email:"",
+        supervisor_name:"", supervisor_email:"",
+        is_active:true, created_at:nowISO(), updated_at:nowISO()
+      };
+      await idbPut("plants",p);
+      toast("Planta agregada. Edita campos y guarda.");
+      await refreshAll();
+    }
+
+    async function adminAddUser(){
+      if(!session || session.role!=="ADMIN_EHS") return;
+      const u={id:uid(), full_name:"Nuevo Usuario", email:"", role:"SUPERVISOR_SHE", is_active:true, created_at:nowISO(), updated_at:nowISO()};
+      await idbPut("users",u);
+      toast("Usuario agregado. Edita y guarda.");
+      await refreshAll();
+    }
+
+    async function adminUploadLogo(e){
+      const file=e.target.files?.[0];
+      if(!file) return;
+      const dataUrl = await fileToDataURL(file);
+      await idbPut("meta",{key:"logoDataUrl", value:dataUrl});
+      $("logoBox").innerHTML = `<img src="${dataUrl}" alt="logo" style="width:100%;height:100%;border-radius:12px;object-fit:cover"/>`;
+      toast("Logo guardado.");
+      e.target.value="";
+    }
+
+    /**********************
+     * Admin CSV catalog import/export
+     **********************/
+    function toCSV(rows){
+      return rows.map(r=>r.map(x=>{
+        const s=String(x??"");
+        if(/[",\n]/.test(s)) return `"${s.replace(/"/g,'""')}"`;
+        return s;
+      }).join(",")).join("\n");
+    }
+    function parseCSV(text){
+      // CSV simple (no perfecto) suficiente para este uso
+      const lines=text.split(/\r?\n/).filter(l=>l.trim().length);
+      const out=[];
+      for(const line of lines){
+        const row=[];
+        let cur="", inQ=false;
+        for(let i=0;i<line.length;i++){
+          const ch=line[i];
+          if(ch==='"'){
+            if(inQ && line[i+1]==='"'){ cur+='"'; i++; }
+            else inQ=!inQ;
+          }else if(ch===',' && !inQ){
+            row.push(cur); cur="";
+          }else cur+=ch;
+        }
+        row.push(cur);
+        out.push(row.map(x=>x.trim()));
+      }
+      return out;
+    }
+
+    async function adminExportCatalogCSV(){
+      if(!session || session.role!=="ADMIN_EHS") return;
+      const plants=await idbAll("plants");
+      const header=["Planta","Estado","Región","Correo de planta","Supervisor SHE","Correo Supervisor SHE","Activa"];
+      const rows=[header, ...plants.map(p=>[
+        p.name, p.state, p.region, p.plant_email, p.supervisor_name, p.supervisor_email, p.is_active?"1":"0"
+      ])];
+      download("catalogo_plantas_supervisor.csv", toCSV(rows), "text/csv;charset=utf-8");
+    }
+
+    async function adminImportCatalogCSV(e){
+      if(!session || session.role!=="ADMIN_EHS") return;
+      const file=e.target.files?.[0];
+      if(!file) return;
+      const text=await file.text();
+      const rows=parseCSV(text);
+      if(rows.length<2){ toast("CSV vacío."); return; }
+      const header=rows[0].map(h=>h.toLowerCase());
+      const idx=(name)=>header.indexOf(name.toLowerCase());
+
+      const iPl=idx("Planta");
+      const iEs=idx("Estado");
+      const iRe=idx("Región");
+      const iCp=idx("Correo de planta");
+      const iSu=idx("Supervisor SHE");
+      const iCs=idx("Correo Supervisor SHE");
+      const iAc=idx("Activa");
+
+      if(iPl<0){ toast("CSV debe incluir columna 'Planta'."); return; }
+
+      // Replace / upsert by plant name
+      const plants=await idbAll("plants");
+      for(let r=1;r<rows.length;r++){
+        const row=rows[r];
+        const name=row[iPl]||"";
+        if(!name) continue;
+        let p=plants.find(x=>(x.name||"").toLowerCase()===name.toLowerCase());
+        if(!p) p={id:uid(), created_at:nowISO()};
+        p.name=name;
+        if(iEs>=0) p.state=row[iEs]||"";
+        if(iRe>=0) p.region=row[iRe]||"";
+        if(iCp>=0) p.plant_email=row[iCp]||"";
+        if(iSu>=0) p.supervisor_name=row[iSu]||"";
+        if(iCs>=0) p.supervisor_email=row[iCs]||"";
+        if(iAc>=0) p.is_active=(row[iAc]||"1")!=="0";
+        p.updated_at=nowISO();
+        if(p.is_active===undefined) p.is_active=true;
+        await idbPut("plants",p);
+      }
+      toast("Catálogo importado.");
+      e.target.value="";
+      await refreshAll();
+    }
+
+    /**********************
+     * Favoritos
+     **********************/
+    async function renderFavoritesUI(){
+      // Alert To select
+      const toSel=$("alertTo");
+      toSel.innerHTML = FIXED_FAVORITES.map(e=>`<option>${e}</option>`).join("");
+
+      if(!session) return;
+      const favs=await idbAll("favorites");
+      const mine=favs.filter(f=> (f.userEmail||"").toLowerCase()===session.email.toLowerCase());
+      $("favList").innerHTML = mine.length
+        ? `Favoritos CC: ${mine.map(f=>`<span class="badge">${escapeHtml(f.email)}</span>`).join(" ")}`
+        : `<span class="mini">Sin favoritos CC guardados.</span>`;
+
+      $("ccFavs").innerHTML = mine.length
+        ? `CC favoritos: ${mine.map(f=>`<span class="badge" onclick="useCc('${escapeHtml(f.email)}')" style="cursor:pointer">${escapeHtml(f.email)}</span>`).join(" ")}`
+        : `<span class="mini">No hay CC favoritos.</span>`;
+    }
+    window.useCc=(email)=>{
+      const cur=$("alertCc").value.trim();
+      if(!cur) $("alertCc").value=email;
+      else if(!cur.includes(email)) $("alertCc").value = cur.replace(/\s+$/,"") + "; " + email;
+    };
+
+    async function addFav(){
+      if(!session || session.role!=="ADMIN_EHS"){ toast("Solo Admin en este prototipo."); return; }
+      const email=$("favEmail").value.trim();
+      if(!email){ toast("Escribe un correo."); return; }
+      await idbPut("favorites",{id:uid(), userEmail:session.email, email, created_at:nowISO()});
+      $("favEmail").value="";
+      toast("Favorito guardado.");
+      await renderFavoritesUI();
+    }
+
+    async function saveCcFav(){
+      if(!session){ return; }
+      const cc=$("alertCc").value.trim();
+      if(!cc){ toast("No hay CC para guardar."); return; }
+      // Guarda cada correo individual separado por ; o ,
+      const parts=cc.split(/[;,]/).map(x=>x.trim()).filter(Boolean);
+      if(!parts.length){ toast("CC inválido."); return; }
+      const existing=await idbAll("favorites");
+      for(const em of parts){
+        const exists=existing.some(f=>(f.userEmail||"").toLowerCase()===session.email.toLowerCase() && (f.email||"").toLowerCase()===em.toLowerCase());
+        if(!exists) await idbPut("favorites",{id:uid(), userEmail:session.email, email:em, created_at:nowISO()});
+      }
+      toast("CC guardado(s) como favorito.");
+      await renderFavoritesUI();
+    }
+
+    /**********************
+     * Nueva inspección
+     **********************/
+    function showNewInspection(show){
+      $("emptyWork").classList.toggle("hidden", show);
+      $("newInspectionBox").classList.toggle("hidden", !show);
+      $("inspectionDetail").classList.add("hidden");
+      if(show){
+        const today=new Date();
+        $("insDate").value = today.toISOString().slice(0,10);
+      }
+    }
+
+    async function createInspection(){
+      if(!session || session.role!=="SUPERVISOR_SHE") return;
+      const plantId=$("insPlant").value;
+      const auditDate=$("insDate").value;
+      const module=$("insModule").value;
+      if(!plantId || !auditDate){ toast("Selecciona planta y fecha."); return; }
+
+      const plants=await idbAll("plants");
+      const p=plants.find(x=>x.id===plantId);
+      if(!p){ toast("Planta inválida."); return; }
+
+      const ins={
+        id:uid(),
+        plant_id:plantId,
+        plant_name:p.name, plant_state:p.state, plant_region:p.region, plant_email:p.plant_email,
+        supervisor_name:session.name, supervisor_email:session.email,
+        audit_date:auditDate,
+        module,
+        status:"ABIERTA",
+        sig_supervisor:"",
+        sig_boss:"",
+        sig_operator:"",
+        created_at:nowISO(), updated_at:nowISO()
+      };
+      await idbPut("inspections", ins);
+      currentInspectionId=ins.id;
+      toast("Inspección creada.");
+      showNewInspection(false);
+      $("inspectionDetail").classList.remove("hidden");
+      $("emptyWork").classList.add("hidden");
+      await refreshAll();
+      await loadInspectionDetail();
+    }
+
+    /**********************
+     * Detalle inspección
+     **********************/
+    async function loadInspectionDetail(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins){ toast("Inspección no encontrada."); return; }
+      $("detTitle").textContent = `Inspección • ${ins.module}`;
+      $("detMeta").innerHTML = `
+        <span class="badge">${escapeHtml(ins.plant_name)}</span>
+        <span class="badge">${escapeHtml(ins.plant_region||"")}</span>
+        <span class="badge">${escapeHtml(ins.plant_state||"")}</span>
+        <span class="badge">${fmtDate(ins.audit_date)}</span>
+        <span class="badge">${escapeHtml(ins.status)}</span>
+      `;
+
+      // signatures
+      $("sigSup").value = ins.sig_supervisor||"";
+      $("sigBoss").value = ins.sig_boss||"";
+      $("sigOp").value = ins.sig_operator||"";
+      $("sigStatus").textContent = ins.sig_supervisor || ins.sig_boss ? "Firmas guardadas." : "";
+
+      await renderFindings();
+      await renderSuspensions();
+      await renderFavoritesUI();
+    }
+
+    async function renderFindings(){
+      const findings=await idbAll("findings");
+      const list=findings.filter(f=>f.inspection_id===currentInspectionId)
+        .sort((a,b)=>(b.created_at||"").localeCompare(a.created_at||""));
+      const tb=$("tblFindings").querySelector("tbody");
+      tb.innerHTML = list.map(f=>{
+        const badge = f.status==="CERRADO" ? `<span class="badge ok">Cerrado</span>` : `<span class="badge warn">Abierto</span>`;
+        return `
+          <tr>
+            <td>${f.photo_hallazgo ? `<img class="thumb" src="${f.photo_hallazgo}"/>` : `<div class="mini">—</div>`}</td>
+            <td>${escapeHtml(f.norm||"")}</td>
+            <td>${escapeHtml(f.area||"")}</td>
+            <td>${escapeHtml(f.severity||"")}</td>
+            <td>
+              <div>${escapeHtml(f.resp_area||"")}</div>
+              <div class="mini">${escapeHtml(f.resp_email||"")}</div>
+            </td>
+            <td>${fmtDate(f.due_date)}</td>
+            <td>${badge}</td>
+            <td>
+              <button class="btn ghost smallbtn" onclick="openFindingClose('${f.id}')">Cerrar</button>
+              <button class="btn danger smallbtn" onclick="delFinding('${f.id}')">Eliminar</button>
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="8" class="mini">Sin hallazgos en esta inspección.</td></tr>`;
+    }
+
+    window.delFinding = async (id)=>{
+      if(!confirm("¿Eliminar hallazgo?")) return;
+      await idbDel("findings", id);
+      toast("Hallazgo eliminado.");
+      await refreshAll();
+      await renderFindings();
+    };
+
+    window.openFindingClose = async (id)=>{
+      const f=await idbGet("findings", id);
+      if(!f){ toast("Hallazgo no encontrado."); return; }
+      // simple prompt-close flow
+      const comment = prompt("Comentario de cierre (obligatorio):", f.closure_comment||"");
+      if(comment===null) return;
+      const wantPhoto = confirm("¿Deseas agregar foto de cierre ahora? (recomendado)");
+      let photoClose = f.photo_cierre||"";
+      if(wantPhoto){
+        // open file picker in a tiny hacky way
+        const input=document.createElement("input");
+        input.type="file"; input.accept="image/*"; input.capture="environment";
+        input.onchange=async ()=>{
+          const file=input.files?.[0];
+          if(file) photoClose=await fileToDataURL(file);
+          f.status="CERRADO";
+          f.closed_at=nowISO();
+          f.closure_comment=comment.trim();
+          f.photo_cierre=photoClose;
+          f.updated_at=nowISO();
+          await idbPut("findings", f);
+          toast("Hallazgo cerrado.");
+          await refreshAll();
+          await renderFindings();
+        };
+        input.click();
+      }else{
+        f.status="CERRADO";
+        f.closed_at=nowISO();
+        f.closure_comment=comment.trim();
+        f.updated_at=nowISO();
+        await idbPut("findings", f);
+        toast("Hallazgo cerrado.");
+        await refreshAll();
+        await renderFindings();
+      }
+    };
+
+    async function addFinding(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins){ toast("Inspección inválida."); return; }
+
+      const norm=$("fNorm").value.trim();
+      const area=$("fArea").value.trim();
+      const severity=$("fSeverity").value;
+      const resp_area=$("fRespArea").value;
+      const resp_email=$("fRespEmail").value.trim();
+      const due_date=$("fDue").value;
+      const desc=$("fDesc").value.trim();
+      const photoFile=$("fPhoto").files?.[0];
+
+      if(!desc){ toast("Describe el hallazgo."); return; }
+
+      let photo="";
+      if(photoFile) photo=await fileToDataURL(photoFile);
+
+      const f={
+        id:uid(),
+        inspection_id:ins.id,
+        plant_id:ins.plant_id,
+        plant_name:ins.plant_name,
+        module:ins.module,
+        norm, area, severity,
+        resp_area, resp_email, due_date,
+        description:desc,
+        status:"ABIERTO",
+        photo_hallazgo:photo,
+        photo_cierre:"",
+        closure_comment:"",
+        created_at:nowISO(), updated_at:nowISO()
+      };
+      await idbPut("findings", f);
+
+      // clear
+      $("fNorm").value=""; $("fArea").value=""; $("fRespEmail").value="";
+      $("fDue").value=""; $("fDesc").value=""; $("fPhoto").value="";
+      toast("Hallazgo agregado.");
+      await refreshAll();
+      await renderFindings();
+    }
+
+    async function renderSuspensions(){
+      const susp=await idbAll("suspensions");
+      const list=susp.filter(s=>s.inspection_id===currentInspectionId)
+        .sort((a,b)=>(b.created_at||"").localeCompare(a.created_at||""));
+      const tb=$("tblSusp").querySelector("tbody");
+      tb.innerHTML = list.map(s=>{
+        const badge = s.status==="SUSPENDIDO" ? `<span class="badge danger">SUSPENDIDO</span>` : `<span class="badge ok">LIBERADO</span>`;
+        return `
+          <tr>
+            <td>${escapeHtml(s.equipment_type||"")}</td>
+            <td>${escapeHtml(s.reason||"")}</td>
+            <td>${badge}</td>
+            <td>
+              ${s.status==="SUSPENDIDO"
+                ? `<button class="btn smallbtn" onclick="releaseSusp('${s.id}')">Liberar</button>`
+                : `<span class="mini">—</span>`}
+            </td>
+          </tr>
+        `;
+      }).join("") || `<tr><td colspan="4" class="mini">Sin suspensiones en esta inspección.</td></tr>`;
+    }
+
+    window.releaseSusp = async (id)=>{
+      const s=await idbGet("suspensions", id);
+      if(!s) return;
+      s.status="LIBERADO";
+      s.released_at=nowISO();
+      s.updated_at=nowISO();
+      await idbPut("suspensions", s);
+      toast("Suspensión liberada.");
+      await refreshAll();
+      await renderSuspensions();
+    };
+
+    async function suspendNow(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins) return;
+      const reason = prompt("Motivo de suspensión (obligatorio):","");
+      if(reason===null) return;
+      if(!reason.trim()){ toast("Motivo obligatorio."); return; }
+
+      const typePrompt = prompt("Tipo a suspender (UR / CF / LINEA_VIDA / ZONA_PLANTA):", (ins.module==="UR"?"UR":ins.module==="CF"?"CF":ins.module==="LINEA_VIDA"?"LINEA_VIDA":"ZONA_PLANTA"));
+      const equipment_type = (typePrompt||"ZONA_PLANTA").trim().toUpperCase();
+
+      // photo optional
+      const wantPhoto = confirm("¿Agregar foto de suspensión ahora? (recomendado)");
+      let photo="";
+      if(wantPhoto){
+        const input=document.createElement("input");
+        input.type="file"; input.accept="image/*"; input.capture="environment";
+        input.onchange=async ()=>{
+          const file=input.files?.[0];
+          if(file) photo=await fileToDataURL(file);
+          await createSuspRecord(ins, equipment_type, reason.trim(), photo);
+        };
+        input.click();
+      }else{
+        await createSuspRecord(ins, equipment_type, reason.trim(), "");
+      }
+    }
+
+    async function createSuspRecord(ins, equipment_type, reason, photo){
+      const s={
+        id:uid(),
+        inspection_id:ins.id,
+        plant_id:ins.plant_id,
+        plant_name:ins.plant_name,
+        equipment_type,
+        equipment_identifier:"",
+        reason,
+        photo,
+        status:"SUSPENDIDO",
+        suspended_at:nowISO(),
+        released_at:"",
+        created_by: session?.email || "",
+        created_at:nowISO(), updated_at:nowISO()
+      };
+      await idbPut("suspensions", s);
+      $("suspReason").value = reason;
+      toast("Suspensión registrada.");
+      await refreshAll();
+      await renderSuspensions();
+    }
+
+    async function saveSigs(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins) return;
+      ins.sig_supervisor=$("sigSup").value.trim();
+      ins.sig_boss=$("sigBoss").value.trim();
+      ins.sig_operator=$("sigOp").value.trim();
+      ins.updated_at=nowISO();
+      await idbPut("inspections", ins);
+      $("sigStatus").textContent="Firmas guardadas.";
+      toast("Firmas guardadas.");
+    }
+
+    async function closeInspection(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins) return;
+      ins.status="CERRADA";
+      ins.updated_at=nowISO();
+      await idbPut("inspections", ins);
+      $("closeStatus").textContent="Inspección marcada como cerrada.";
+      toast("Inspección cerrada.");
+      await refreshAll();
+      await loadInspectionDetail();
+    }
+
+    /**********************
+     * Vista previa
+     **********************/
+    async function showPreview(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins) return;
+
+      const findings=(await idbAll("findings")).filter(f=>f.inspection_id===ins.id);
+      const susp=(await idbAll("suspensions")).filter(s=>s.inspection_id===ins.id);
+
+      const html = `
+        <div class="row" style="justify-content:space-between;align-items:center;">
+          <div>
+            <div class="mono" style="font-weight:800;">REPORTE EHS MOCTEZUMA</div>
+            <div class="mini">Planta: <b>${escapeHtml(ins.plant_name)}</b> • Región: <b>${escapeHtml(ins.plant_region||"")}</b> • Estado: <b>${escapeHtml(ins.plant_state||"")}</b></div>
+            <div class="mini">Fecha auditoría: <b>${fmtDate(ins.audit_date)}</b> • Módulo: <b>${escapeHtml(ins.module)}</b></div>
+            <div class="mini">Supervisor: <b>${escapeHtml(ins.supervisor_name||"")}</b> (${escapeHtml(ins.supervisor_email||"")})</div>
+          </div>
+          <div>${ins.status==="CERRADA"?`<span class="badge ok">CERRADA</span>`:`<span class="badge warn">ABIERTA</span>`}</div>
+        </div>
+
+        <div class="hr"></div>
+        <h3>Hallazgos</h3>
+        ${findings.length ? findings.map(f=>`
+          <div class="card" style="padding:10px;margin-bottom:10px;">
+            <div class="row" style="justify-content:space-between;align-items:flex-start;">
+              <div>
+                <div><b>${escapeHtml(f.area||"")}</b> • <span class="badge">${escapeHtml(f.norm||"")}</span> • <span class="badge">${escapeHtml(f.severity||"")}</span></div>
+                <div class="mini">Responsable: ${escapeHtml(f.resp_area||"")} • ${escapeHtml(f.resp_email||"") || "<i>(sin correo)</i>"}</div>
+                <div class="mini">Compromiso: ${fmtDate(f.due_date)}</div>
+                <div style="margin-top:6px;">${escapeHtml(f.description||"")}</div>
+              </div>
+              <div>${f.status==="CERRADO"?`<span class="badge ok">CERRADO</span>`:`<span class="badge warn">ABIERTO</span>`}</div>
+            </div>
+            <div class="row" style="margin-top:10px;">
+              ${f.photo_hallazgo?`<div><div class="mini">Hallazgo</div><img class="thumb" src="${f.photo_hallazgo}"/></div>`:""}
+              ${f.photo_cierre?`<div><div class="mini">Cierre</div><img class="thumb" src="${f.photo_cierre}"/></div>`:""}
+            </div>
+            ${f.status==="CERRADO" ? `<div class="mini" style="margin-top:8px;">Cierre: ${escapeHtml(f.closure_comment||"")}</div>` : ""}
+          </div>
+        `).join("") : `<div class="mini">Sin hallazgos.</div>`}
+
+        <div class="hr"></div>
+        <h3>Suspensiones</h3>
+        ${susp.length ? `
+          <div style="overflow:auto">
+            <table>
+              <thead><tr><th>Tipo</th><th>Motivo</th><th>Estatus</th><th>Fecha</th></tr></thead>
+              <tbody>
+                ${susp.map(s=>`
+                  <tr>
+                    <td>${escapeHtml(s.equipment_type||"")}</td>
+                    <td>${escapeHtml(s.reason||"")}</td>
+                    <td>${s.status==="SUSPENDIDO"?`SUSPENDIDO`:`LIBERADO`}</td>
+                    <td>${fmtDate(s.suspended_at)}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        ` : `<div class="mini">Sin suspensiones.</div>`}
+
+        <div class="hr"></div>
+        <h3>Firmas</h3>
+        <div class="mini">Supervisor SHE: <b>${escapeHtml(ins.sig_supervisor||"(pendiente)")}</b></div>
+        <div class="mini">Jefe de Planta: <b>${escapeHtml(ins.sig_boss||"(pendiente)")}</b></div>
+        <div class="mini">Operador (UR/CF): <b>${escapeHtml(ins.sig_operator||"(opcional)")}</b></div>
+      `;
+
+      $("previewBody").innerHTML = html;
+      $("modalBackdrop").style.display="flex";
+    }
+
+    /**********************
+     * PDF
+     **********************/
+    async function genPDF(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins) return;
+      const findings=(await idbAll("findings")).filter(f=>f.inspection_id===ins.id);
+      const susp=(await idbAll("suspensions")).filter(s=>s.inspection_id===ins.id);
+      const logo=await idbGet("meta","logoDataUrl");
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF({unit:"pt", format:"a4"});
+
+      const margin=36;
+      let y=margin;
+
+      // Header with optional logo
+      if(logo?.value){
+        try{
+          doc.addImage(logo.value, "PNG", margin, y, 46, 46);
+        }catch(e){}
+      }else{
+        doc.setFillColor(10,36,22);
+        doc.rect(margin, y, 46, 46, "F");
+        doc.setTextColor(56,212,106);
+        doc.setFont("helvetica","bold");
+        doc.text("M", margin+16, y+30);
+      }
+
+      doc.setTextColor(0,0,0);
+      doc.setFont("helvetica","bold");
+      doc.setFontSize(14);
+      doc.text("REPORTE EHS MOCTEZUMA", margin+60, y+18);
+      doc.setFont("helvetica","normal");
+      doc.setFontSize(10);
+      doc.text(`Planta: ${ins.plant_name} • Región: ${ins.plant_region||""} • Estado: ${ins.plant_state||""}`, margin+60, y+34);
+      doc.text(`Fecha auditoría: ${fmtDate(ins.audit_date)} • Módulo: ${ins.module} • Estatus: ${ins.status}`, margin+60, y+48);
+
+      y += 70;
+
+      // Findings table
+      doc.setFont("helvetica","bold");
+      doc.setFontSize(12);
+      doc.text("Hallazgos", margin, y);
+      y += 10;
+
+      const rows = findings.map(f=>[
+        f.status,
+        f.severity,
+        f.area||"",
+        f.norm||"",
+        (f.resp_area||"") + (f.resp_email?` (${f.resp_email})`:""),
+        fmtDate(f.due_date),
+        (f.description||"").slice(0,140)
+      ]);
+
+      doc.autoTable({
+        startY: y+8,
+        head: [["Estatus","Severidad","Área","Norma","Responsable","Compromiso","Descripción"]],
+        body: rows.length?rows:[["—","—","—","—","—","—","Sin hallazgos"]],
+        styles: {fontSize:8, cellPadding:4},
+        headStyles: {fillColor:[56,212,106]},
+        margin: {left: margin, right: margin}
+      });
+
+      y = doc.lastAutoTable.finalY + 16;
+
+      // Suspension table
+      doc.setFont("helvetica","bold");
+      doc.setFontSize(12);
+      doc.text("Suspensiones", margin, y);
+      y += 10;
+
+      const srows = susp.map(s=>[
+        s.status, s.equipment_type||"", (s.reason||"").slice(0,160), fmtDate(s.suspended_at), s.released_at?fmtDate(s.released_at):"—"
+      ]);
+      doc.autoTable({
+        startY: y+8,
+        head: [["Estatus","Tipo","Motivo","Suspendido","Liberado"]],
+        body: srows.length?srows:[["—","—","—","—","—"]],
+        styles: {fontSize:8, cellPadding:4},
+        headStyles: {fillColor:[56,212,106]},
+        margin: {left: margin, right: margin}
+      });
+      y = doc.lastAutoTable.finalY + 14;
+
+      // Photos (simple grid)
+      doc.setFont("helvetica","bold");
+      doc.setFontSize(12);
+      doc.text("Evidencias (Hallazgo / Cierre)", margin, y);
+      y += 10;
+
+      const photoPairs = findings
+        .filter(f=>f.photo_hallazgo || f.photo_cierre)
+        .slice(0,6); // limit to avoid huge pdf
+
+      let x=margin;
+      const w=240, h=160, gap=12;
+      for(const f of photoPairs){
+        if(y+h>770){ doc.addPage(); y=margin; x=margin; }
+        doc.setFontSize(9);
+        doc.setFont("helvetica","bold");
+        doc.text((f.area||"").slice(0,40), x, y+10);
+        doc.setFont("helvetica","normal");
+        doc.setFontSize(8);
+        doc.text(f.photo_hallazgo? "Hallazgo":"", x, y+24);
+        if(f.photo_hallazgo){
+          try{ doc.addImage(f.photo_hallazgo, "JPEG", x, y+30, w, h); }catch(e){}
+        }
+        if(f.photo_cierre){
+          // next column
+          const x2=x+w+gap;
+          doc.setFontSize(8);
+          doc.text("Cierre", x2, y+24);
+          try{ doc.addImage(f.photo_cierre, "JPEG", x2, y+30, w, h); }catch(e){}
+        }
+        y += h + 46;
+      }
+
+      // Signatures
+      if(y>720){ doc.addPage(); y=margin; }
+      doc.setFont("helvetica","bold");
+      doc.setFontSize(12);
+      doc.text("Firmas", margin, y);
+      y += 16;
+      doc.setFont("helvetica","normal");
+      doc.setFontSize(10);
+      doc.text(`Supervisor SHE: ${ins.sig_supervisor||"(pendiente)"}`, margin, y); y+=14;
+      doc.text(`Jefe de Planta: ${ins.sig_boss||"(pendiente)"}`, margin, y); y+=14;
+      doc.text(`Operador (UR/CF): ${ins.sig_operator||"(opcional)"}`, margin, y); y+=14;
+
+      const fname = `Reporte_EHS_${ins.plant_name.replace(/\s+/g,"_")}_${ins.audit_date}_${ins.module}.pdf`;
+      const pdfBlob = doc.output("blob");
+      // store latest pdf to share
+      window._lastPDF = {blob: pdfBlob, filename: fname};
+      download(fname, await pdfBlob.arrayBuffer(), "application/pdf");
+      toast("PDF generado.");
+    }
+
+    async function sharePDF(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins) return;
+      if(!window._lastPDF){
+        toast("Primero genera el PDF.");
+        return;
+      }
+      const file = new File([window._lastPDF.blob], window._lastPDF.filename, {type:"application/pdf"});
+      if(navigator.share && navigator.canShare && navigator.canShare({files:[file]})){
+        try{
+          await navigator.share({title:"Reporte EHS", text:`Reporte ${ins.plant_name} • ${fmtDate(ins.audit_date)} • ${ins.module}`, files:[file]});
+          toast("Compartido.");
+        }catch(e){
+          toast("No se pudo compartir (cancelado o no soportado).");
+        }
+      }else{
+        toast("Tu navegador no soporta compartir archivos. Descarga el PDF y compártelo manualmente por WhatsApp.");
+      }
+    }
+
+    async function prepareEmail(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins) return;
+      const subj = encodeURIComponent(`Reporte EHS – ${ins.plant_name} – ${fmtDate(ins.audit_date)} – ${ins.module}`);
+      const body = encodeURIComponent(
+`Buen día,
+
+Se comparte el reporte de inspección EHS.
+
+Planta: ${ins.plant_name}
+Región: ${ins.plant_region||""}
+Estado: ${ins.plant_state||""}
+Fecha auditoría: ${fmtDate(ins.audit_date)}
+Módulo: ${ins.module}
+Estatus: ${ins.status}
+
+Supervisor: ${ins.supervisor_name} (${ins.supervisor_email})
+
+Nota: Adjunta el PDF generado desde la app.
+
+Saludos.`
+      );
+      // To: correo de planta como sugerido, editable por el usuario en el cliente de correo
+      const to = encodeURIComponent(ins.plant_email||"");
+      window.location.href = `mailto:${to}?subject=${subj}&body=${body}`;
+      toast("Correo preparado (adjunta el PDF manualmente).");
+    }
+
+    async function prepareAlertEmail(){
+      const ins=await idbGet("inspections", currentInspectionId);
+      if(!ins) return;
+      const to = $("alertTo").value;
+      const cc = $("alertCc").value.trim();
+      const reason = $("suspReason").value.trim();
+      if(!reason){ toast("Motivo de suspensión obligatorio."); return; }
+
+      const subj = encodeURIComponent(`ALERTA – SUSPENSIÓN – ${ins.plant_name} – ${fmtDate(ins.audit_date)}`);
+      const body = encodeURIComponent(
+`ALERTA DE SUSPENSIÓN
+
+Planta: ${ins.plant_name}
+Región: ${ins.plant_region||""}
+Estado: ${ins.plant_state||""}
+Fecha: ${fmtDate(ins.audit_date)}
+Módulo: ${ins.module}
+
+Motivo:
+${reason}
+
+Supervisor SHE: ${ins.supervisor_name} (${ins.supervisor_email})
+
+Acción requerida:
+Atender el hallazgo, corregir condición y documentar evidencia de cierre.
+
+Nota: Adjunta evidencia (foto) y el PDF del reporte desde la app.`
+      );
+      const ccParam = cc ? `&cc=${encodeURIComponent(cc)}` : "";
+      window.location.href = `mailto:${encodeURIComponent(to)}?subject=${subj}&body=${body}${ccParam}`;
+      toast("Correo de alerta preparado (adjunta PDF/evidencias).");
+    }
+
+    /**********************
+     * Excel Power BI export
+     **********************/
+    async function exportExcel(){
+      if(!session) return;
+      const plants=await idbAll("plants");
+      const inspections=await idbAll("inspections");
+      const findings=await idbAll("findings");
+      const susp=await idbAll("suspensions");
+      const users=await idbAll("users");
+
+      // If supervisor: filter to assigned plants
+      let filtIns=inspections;
+      if(session.role==="SUPERVISOR_SHE"){
+        const myPlantIds = new Set(plants.filter(p=>{
+          const matchName=(p.supervisor_name||"").toLowerCase()===session.name.toLowerCase();
+          const matchEmail=(p.supervisor_email||"").toLowerCase()===session.email.toLowerCase() && session.email;
+          return (matchName||matchEmail) && p.is_active;
+        }).map(p=>p.id));
+        filtIns = inspections.filter(i=>myPlantIds.has(i.plant_id));
+      }
+      const filtIds = new Set(filtIns.map(i=>i.id));
+      const filtFindings = findings.filter(f=>filtIds.has(f.inspection_id));
+      const filtSusp = susp.filter(s=>filtIds.has(s.inspection_id));
+
+      const wb = XLSX.utils.book_new();
+
+      function addSheet(name, data){
+        const ws = XLSX.utils.json_to_sheet(data);
+        XLSX.utils.book_append_sheet(wb, ws, name);
+      }
+
+      addSheet("plants", plants.map(p=>({
+        plant_id:p.id, name:p.name, state:p.state, region:p.region, plant_email:p.plant_email,
+        supervisor_name:p.supervisor_name, supervisor_email:p.supervisor_email, is_active:p.is_active?1:0,
+        updated_at:p.updated_at
+      })));
+
+      addSheet("users", users.map(u=>({
+        user_id:u.id, full_name:u.full_name, email:u.email, role:u.role, is_active:u.is_active?1:0, updated_at:u.updated_at
+      })));
+
+      addSheet("inspections", filtIns.map(i=>({
+        inspection_id:i.id, plant_id:i.plant_id, plant_name:i.plant_name, region:i.plant_region, state:i.plant_state,
+        plant_email:i.plant_email,
+        supervisor_name:i.supervisor_name, supervisor_email:i.supervisor_email,
+        audit_date:i.audit_date, module:i.module, status:i.status,
+        sig_supervisor:i.sig_supervisor, sig_boss:i.sig_boss, sig_operator:i.sig_operator,
+        created_at:i.created_at, updated_at:i.updated_at
+      })));
+
+      addSheet("findings", filtFindings.map(f=>({
+        finding_id:f.id, inspection_id:f.inspection_id, plant_id:f.plant_id, plant_name:f.plant_name,
+        module:f.module, norm:f.norm, area:f.area, severity:f.severity,
+        resp_area:f.resp_area, resp_email:f.resp_email, due_date:f.due_date,
+        status:f.status, closed_at:f.closed_at||"",
+        description:f.description, closure_comment:f.closure_comment||"",
+        has_photo_hallazgo: f.photo_hallazgo?1:0, has_photo_cierre: f.photo_cierre?1:0,
+        created_at:f.created_at, updated_at:f.updated_at
+      })));
+
+      addSheet("suspensions", filtSusp.map(s=>({
+        suspension_id:s.id, inspection_id:s.inspection_id, plant_id:s.plant_id, plant_name:s.plant_name,
+        equipment_type:s.equipment_type, reason:s.reason,
+        status:s.status, suspended_at:s.suspended_at, released_at:s.released_at||"",
+        created_by:s.created_by, created_at:s.created_at, updated_at:s.updated_at
+      })));
+
+      const out = XLSX.write(wb, {bookType:"xlsx", type:"array"});
+      download("EHS_Moctezuma_PowerBI.xlsx", out, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+      toast("Excel generado.");
+    }
+
+    /**********************
+     * Mensual (vista rápida)
+     **********************/
+    async function showMonthlySummary(){
+      const plants=await idbAll("plants");
+      const inspections=await idbAll("inspections");
+      const findings=await idbAll("findings");
+      const susp=await idbAll("suspensions");
+
+      // last 30 days summary
+      const since = Date.now() - 30*24*3600*1000;
+      const ins30 = inspections.filter(i=>{
+        const t=new Date(i.audit_date).getTime();
+        return isFinite(t) && t>=since;
+      });
+
+      const byPlant=new Map();
+      for(const i of ins30){
+        const key=i.plant_name||"";
+        if(!byPlant.has(key)) byPlant.set(key,{plant:key, region:i.plant_region||"", inspections:0, findings:0, open:0, closed:0, susp_active:0});
+        const agg=byPlant.get(key);
+        agg.inspections++;
+        const f=findings.filter(x=>x.inspection_id===i.id);
+        agg.findings += f.length;
+        agg.open += f.filter(x=>x.status!=="CERRADO").length;
+        agg.closed += f.filter(x=>x.status==="CERRADO").length;
+        agg.susp_active += susp.filter(s=>s.inspection_id===i.id && s.status==="SUSPENDIDO").length;
+      }
+
+      const rows=[...byPlant.values()].sort((a,b)=>b.findings-a.findings);
+      const html=`
+        <h3>Resumen últimos 30 días (vista)</h3>
+        <div class="mini">Este resumen se usa como base del “reporte mensual consolidado por planta”.</div>
+        <div class="hr"></div>
+        <div style="overflow:auto">
+          <table>
+            <thead><tr><th>Planta</th><th>Región</th><th>Inspecciones</th><th>Hallazgos</th><th>Abiertos</th><th>Cerrados</th><th>Suspensiones activas</th></tr></thead>
+            <tbody>
+              ${rows.length?rows.map(r=>`
+                <tr>
+                  <td>${escapeHtml(r.plant)}</td>
+                  <td>${escapeHtml(r.region)}</td>
+                  <td>${r.inspections}</td>
+                  <td>${r.findings}</td>
+                  <td>${r.open}</td>
+                  <td>${r.closed}</td>
+                  <td>${r.susp_active}</td>
+                </tr>
+              `).join(""):`<tr><td colspan="7" class="mini">Sin datos en los últimos 30 días.</td></tr>`}
+            </tbody>
+          </table>
+        </div>
+      `;
+      $("previewBody").innerHTML=html;
+      $("modalBackdrop").style.display="flex";
+    }
+
+    /**********************
+     * JSON backup/restore (para nube/Stitch)
+     **********************/
+    async function exportJSON(){
+      const data={
+        meta: await idbAll("meta"),
+        users: await idbAll("users"),
+        plants: await idbAll("plants"),
+        assignments: await idbAll("assignments"),
+        inspections: await idbAll("inspections"),
+        findings: await idbAll("findings"),
+        suspensions: await idbAll("suspensions"),
+        favorites: await idbAll("favorites"),
+        exported_at: nowISO()
+      };
+      download("EHS_Moctezuma_backup.json", JSON.stringify(data,null,2), "application/json;charset=utf-8");
+      toast("Backup JSON descargado.");
+    }
+
+    async function importJSON(e){
+      const file=e.target.files?.[0];
+      if(!file) return;
+      const text=await file.text();
+      let data=null;
+      try{ data=JSON.parse(text); }catch{ toast("JSON inválido."); return; }
+
+      const stores=["meta","users","plants","assignments","inspections","findings","suspensions","favorites"];
+      for(const s of stores){
+        const arr=data[s];
+        if(!Array.isArray(arr)) continue;
+        for(const item of arr){
+          if(item && item.id) await idbPut(s, item);
+          else if(item && item.key && s==="meta") await idbPut("meta", item);
+        }
+      }
+      toast("JSON importado.");
+      e.target.value="";
+      await refreshAll();
+    }
+
+  </script>
+</body>
+</html>
